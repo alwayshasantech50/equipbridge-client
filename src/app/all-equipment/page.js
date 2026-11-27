@@ -11,6 +11,9 @@ const AllEquipmentPage = async ({ searchParams }) => {
   const search =
     typeof params.search === "string" ? params.search.trim() : "";
 
+  const category =
+    typeof params.category === "string" ? params.category.trim() : "";
+
   return (
     <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:py-16">
       <p className="text-xs font-bold uppercase tracking-widest text-amber-700">
@@ -26,17 +29,26 @@ const AllEquipmentPage = async ({ searchParams }) => {
         and everything in between.
       </p>
 
-      {search && (
-        <div className="mt-6 flex flex-wrap items-center gap-3 text-sm">
-          <p>
-            Search: <span className="font-bold">{search}</span>
-          </p>
+      {(search || category) && (
+        <div className="mt-7 flex flex-wrap items-center gap-3 text-sm">
+          {search && (
+            <span className="rounded-full border border-stone-200 bg-white px-4 py-2">
+              Search: <span className="font-semibold">{search}</span>
+            </span>
+          )}
+
+          {category && (
+            <span className="rounded-full border border-amber-200 bg-amber-50 px-4 py-2">
+              Category:{" "}
+              <span className="font-semibold">{category}</span>
+            </span>
+          )}
 
           <Link
             href="/all-equipment"
             className="font-semibold text-amber-800 underline underline-offset-4"
           >
-            Clear search
+            Clear filters
           </Link>
         </div>
       )}
