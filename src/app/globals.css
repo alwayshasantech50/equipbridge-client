@@ -22,3 +22,9 @@ textarea {
   background: #fbbf24;
   color: #20231f;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}

@@ -45,7 +45,10 @@ const WhyChooseUs = () => {
   ];
 
   return (
-    <section className="mx-auto max-w-7xl px-5 py-10 sm:px-8 lg:py-16">
+    <section
+      id="why-choose-us"
+      className="mx-auto max-w-7xl scroll-mt-28 px-5 py-10 sm:px-8 lg:py-16"
+    >
       <div className="rounded-4xl bg-[#20231f] px-6 py-10 text-white sm:px-10 lg:px-12 lg:py-14">
         <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
           <motion.div
@@ -66,9 +69,9 @@ const WhyChooseUs = () => {
             </h2>
 
             <p className="mt-6 max-w-md leading-8 text-stone-300">
-              Some equipment belongs in your plans, not permanently
-              in your storage. EquipBridge connects you with owners
-              so you can rent what you need and focus on what comes next.
+              Some equipment belongs in your plans, not permanently in your
+              storage. EquipBridge connects you with owners so you can rent what
+              you need and focus on what comes next.
             </p>
 
             <Link
@@ -106,9 +109,7 @@ const WhyChooseUs = () => {
                     <Icon size={24} strokeWidth={1.8} />
                   </span>
 
-                  <h3 className="mt-5 text-base font-bold">
-                    {benefit.title}
-                  </h3>
+                  <h3 className="mt-5 text-base font-bold">{benefit.title}</h3>
 
                   <p className="mt-3 text-sm leading-7 text-stone-300">
                     {benefit.description}
