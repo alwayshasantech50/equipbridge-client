@@ -13,6 +13,8 @@ const UserMenu = () => {
 
   const [loggingOut, setLoggingOut] = useState(false);
 
+  const [failedImage, setFailedImage] = useState("");
+
   const { data: session, isPending, error, refetch } = authClient.useSession();
 
   const handleLogout = async () => {
@@ -99,13 +101,15 @@ const UserMenu = () => {
         className="flex cursor-pointer list-none items-center gap-2 rounded-full border border-white/20 p-1.5 transition-colors hover:bg-white/10"
       >
         <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-amber-100 text-amber-800">
-          {user.image ? (
+          {user.image && failedImage !== user.image ? (
             <Image
               src={user.image}
               alt={user.name}
               width={36}
               height={36}
               unoptimized
+              referrerPolicy="no-referrer"
+              onError={() => setFailedImage(user.image)}
               className="size-9 object-cover"
             />
           ) : (
