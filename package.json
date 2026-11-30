@@ -9,12 +9,14 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "better-auth": "^1.7.29",
     "daisyui": "^5.8.2",
     "framer-motion": "^14.14.0",
     "lucide-react": "^1.80.0",
     "next": "16.4.6",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "react-hot-toast": "^2.6.1"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
