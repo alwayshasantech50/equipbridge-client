@@ -140,7 +140,13 @@ const DashboardShell = ({ children }) => {
   const links = dashboardNavigation[account.role];
 
   return (
-    <DashboardContext.Provider value={{ user: account, links }}>
+    <DashboardContext.Provider
+      value={{
+        user: account,
+        links,
+        setUser: setAccount,
+      }}
+    >
       <div className="min-h-screen bg-[#faf8f3]">
         {menuOpen && (
           <button
