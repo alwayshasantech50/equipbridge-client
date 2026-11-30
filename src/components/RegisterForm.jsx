@@ -7,6 +7,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight, Boxes, LoaderCircle } from "lucide-react";
 import toast from "react-hot-toast";
 import { authClient } from "@/lib/auth-client";
+import GoogleLogin from "@/components/GoogleLogin";
 
 const RegisterForm = () => {
   const router = useRouter();
@@ -241,6 +242,14 @@ const RegisterForm = () => {
               </button>
             </fieldset>
           </form>
+
+          <div className="my-6 flex items-center gap-4">
+            <div className="h-px flex-1 bg-stone-200" />
+            <span className="text-xs text-stone-500">or continue with</span>
+            <div className="h-px flex-1 bg-stone-200" />
+          </div>
+
+          <GoogleLogin />
 
           <p className="mt-6 text-center text-sm text-stone-600">
             Already have an account?{" "}
