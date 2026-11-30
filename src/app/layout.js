@@ -1,6 +1,5 @@
 import { Geist } from "next/font/google";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import SiteLayout from "@/components/SiteLayout";
 import ToastProvider from "@/components/ToastProvider";
 import "./globals.css";
 
@@ -14,7 +13,7 @@ export const metadata = {
     template: "%s | EquipBridge",
   },
   description:
-    "Find and rent equipment for your projects, events, and everyday needs with EquipBridge.",
+    "Discover and rent equipment for construction, photography, agriculture, electronics, transportation, and events.",
 };
 
 const RootLayout = ({ children }) => {
@@ -22,11 +21,7 @@ const RootLayout = ({ children }) => {
     <html lang="en" data-theme="light">
       <body className={`${geist.className} flex min-h-screen flex-col`}>
         <ToastProvider />
-        <Navbar />
-
-        <main className="flex-1">{children}</main>
-
-        <Footer />
+        <SiteLayout>{children}</SiteLayout>
       </body>
     </html>
   );

@@ -139,6 +139,13 @@ const UserMenu = () => {
 
         <div className="mt-4 border-t border-stone-200 pt-3">
           <Link
+            href="/dashboard"
+            className="block rounded-xl px-3 py-2.5 text-sm font-medium transition-colors hover:bg-stone-100"
+          >
+            Dashboard
+          </Link>
+
+          <Link
             href="/all-equipment"
             className="block rounded-xl px-3 py-2.5 text-sm font-medium transition-colors hover:bg-stone-100"
           >
