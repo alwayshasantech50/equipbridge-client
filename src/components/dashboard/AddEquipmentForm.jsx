@@ -5,6 +5,7 @@ import { LoaderCircle, PackagePlus } from "lucide-react";
 import toast from "react-hot-toast";
 import { getAuthHeaders } from "@/lib/getAuthHeaders";
 import { useDashboard } from "@/components/dashboard/DashboardShell";
+import { useRouter } from "next/navigation";
 
 const categories = [
   "Construction Equipment",
@@ -16,6 +17,7 @@ const categories = [
 ];
 
 const AddEquipmentForm = () => {
+  const router = useRouter();
   const { user } = useDashboard();
   const [loading, setLoading] = useState(false);
 
@@ -71,6 +73,7 @@ const AddEquipmentForm = () => {
       toast.success("Equipment submitted for admin approval!");
 
       form.reset();
+      router.push("/dashboard/my-equipment");
     } catch (error) {
       toast.error(error.message || "Unable to add equipment.");
     } finally {
