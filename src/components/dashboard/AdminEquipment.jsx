@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
   Check,
@@ -154,6 +155,72 @@ const AdminEquipment = () => {
       setReload((current) => current + 1);
     } catch (error) {
       toast.error(error.message || "Unable to save your decision.");
+    } finally {
+      setSaving("");
+    }
+  };
+
+  const handleDelete = async (item) => {
+    if (saving) {
+      return;
+    }
+
+    const confirmation = await Swal.fire({
+      title: "Delete this equipment?",
+      text: `“${item.name}” will be removed from the platform.`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Yes, delete",
+      cancelButtonText: "Keep listing",
+      confirmButtonColor: "#b91c1c",
+      cancelButtonColor: "#343b35",
+      reverseButtons: true,
+    });
+
+    if (!confirmation.isConfirmed) {
+      return;
+    }
+
+    setSaving("deleting");
+
+    try {
+      const headers = await getAuthHeaders();
+
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_SERVER_URL}/api/admin/equipment/${item._id}`,
+        {
+          method: "DELETE",
+
+          headers: {
+            ...headers,
+            "Content-Type": "application/json",
+          },
+
+          body: JSON.stringify({
+            updatedAt: item.updatedAt,
+          }),
+        },
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        toast.error(data.message || "Unable to delete equipment.");
+
+        if (response.status === 409) {
+          setSelectedEquipment(null);
+          setReload((current) => current + 1);
+        }
+
+        return;
+      }
+
+      toast.success("Equipment deleted successfully!");
+
+      setSelectedEquipment(null);
+      setReload((current) => current + 1);
+    } catch (error) {
+      toast.error(error.message || "Unable to delete equipment.");
     } finally {
       setSaving("");
     }
@@ -402,7 +469,7 @@ const AdminEquipment = () => {
             tabIndex={0}
             className="overflow-x-auto"
           >
-            <table className="w-full min-w-[1000px] text-left text-sm">
+            <table className="w-full min-w-[1200px] text-left text-sm">
               <caption className="sr-only">
                 Equipment listings submitted by all owners
               </caption>
@@ -425,7 +492,7 @@ const AdminEquipment = () => {
                     Status
                   </th>
                   <th scope="col" className="px-6 py-4">
-                    Action
+                    Actions
                   </th>
                 </tr>
               </thead>
@@ -476,14 +543,32 @@ const AdminEquipment = () => {
                     </td>
 
                     <td className="px-6 py-5">
-                      <button
-                        type="button"
-                        onClick={() => handleReview(item)}
-                        disabled={saving !== ""}
-                        className="cursor-pointer rounded-xl bg-violet-50 px-4 py-2 text-xs font-bold text-violet-800 transition-colors hover:bg-violet-100 disabled:opacity-50"
-                      >
-                        Review
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleReview(item)}
+                          disabled={saving !== ""}
+                          className="cursor-pointer rounded-lg bg-violet-50 px-3 py-2 text-xs font-bold text-violet-800 hover:bg-violet-100 disabled:opacity-50"
+                        >
+                          Review
+                        </button>
+
+                        <Link
+                          href={`/dashboard/equipment/${item._id}/edit`}
+                          className="rounded-lg bg-sky-50 px-3 py-2 text-xs font-bold text-sky-800 hover:bg-sky-100"
+                        >
+                          Update
+                        </Link>
+
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(item)}
+                          disabled={saving !== ""}
+                          className="cursor-pointer rounded-lg bg-rose-50 px-3 py-2 text-xs font-bold text-rose-800 hover:bg-rose-100 disabled:opacity-50"
+                        >
+                          Delete
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}

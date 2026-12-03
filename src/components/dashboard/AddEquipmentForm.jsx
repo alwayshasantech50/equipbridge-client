@@ -22,6 +22,7 @@ const AddEquipmentForm = ({ initialEquipment = null }) => {
   const [loading, setLoading] = useState(false);
 
   const editing = initialEquipment !== null;
+  const adminEditing = editing && user.role === "admin";
 
   const handleAddEquipment = async (event) => {
     event.preventDefault();
@@ -57,6 +58,10 @@ const AddEquipmentForm = ({ initialEquipment = null }) => {
       formData.delete("image");
     }
 
+    if (editing) {
+      formData.set("updatedAt", initialEquipment.updatedAt);
+    }
+
     setLoading(true);
 
     try {
@@ -66,7 +71,9 @@ const AddEquipmentForm = ({ initialEquipment = null }) => {
       let method = "POST";
 
       if (editing) {
-        url = `${process.env.NEXT_PUBLIC_SERVER_URL}/api/owner/equipment/${initialEquipment._id}`;
+        const accountType = adminEditing ? "admin" : "owner";
+
+        url = `${process.env.NEXT_PUBLIC_SERVER_URL}/api/${accountType}/equipment/${initialEquipment._id}`;
         method = "PUT";
       }
 
@@ -83,13 +90,11 @@ const AddEquipmentForm = ({ initialEquipment = null }) => {
         return;
       }
 
-      toast.success(
-        editing
-          ? "Equipment updated and submitted for review!"
-          : "Equipment submitted for admin approval!",
-      );
+      toast.success(data.message || "Equipment saved successfully!");
 
-      router.push("/dashboard/my-equipment");
+      router.push(
+        adminEditing ? "/dashboard/equipment" : "/dashboard/my-equipment",
+      );
     } catch (error) {
       toast.error(error.message || "Unable to save equipment.");
     } finally {
@@ -97,13 +102,13 @@ const AddEquipmentForm = ({ initialEquipment = null }) => {
     }
   };
 
-  if (user.role !== "owner") {
+  if (user.role !== "owner" && !adminEditing) {
     return (
       <section className="rounded-3xl border border-stone-200 bg-white p-8">
-        <h1 className="text-2xl font-bold">Owner access required</h1>
+        <h1 className="text-2xl font-bold">Access unavailable</h1>
 
         <p className="mt-4 leading-7 text-stone-600">
-          Only equipment owners can submit rental listings.
+          Your account cannot access this equipment form.
         </p>
       </section>
     );
@@ -112,16 +117,16 @@ const AddEquipmentForm = ({ initialEquipment = null }) => {
   return (
     <section className="mx-auto max-w-5xl">
       <p className="text-xs font-bold uppercase tracking-widest text-amber-700">
-        Owner workspace
+        {adminEditing ? "Admin workspace" : "Owner workspace"}
       </p>
 
       <h1 className="mt-3 text-3xl font-extrabold sm:text-4xl">
-        {editing ? "Update your equipment." : "Put your equipment to work."}
+        {editing ? "Update equipment." : "Put your equipment to work."}
       </h1>
 
       <p className="mt-4 max-w-2xl leading-7 text-stone-600">
         {editing
-          ? "Update the details below. Saved changes will be submitted for admin review."
+          ? "Update the details below. Saved changes will reset the listing to Pending approval."
           : "Add your equipment details and a clear photo. Your listing will be reviewed before appearing in the marketplace."}
       </p>
 
@@ -139,7 +144,7 @@ const AddEquipmentForm = ({ initialEquipment = null }) => {
               <h2 className="text-lg font-bold">Equipment details</h2>
 
               <p className="mt-1 text-xs text-stone-500">
-                Complete all fields to submit your listing.
+                Complete all fields to save the listing.
               </p>
             </div>
           </div>
@@ -418,11 +423,11 @@ const AddEquipmentForm = ({ initialEquipment = null }) => {
             <p className="text-sm font-bold">Owner information</p>
 
             <p className="mt-2 break-words text-sm text-stone-600">
-              {user.name}
+              {initialEquipment?.ownerName || user.name}
             </p>
 
             <p className="mt-1 break-words text-sm text-stone-600">
-              {user.email}
+              {initialEquipment?.ownerEmail || user.email}
             </p>
 
             <p className="mt-4 text-xs font-semibold text-amber-800">
