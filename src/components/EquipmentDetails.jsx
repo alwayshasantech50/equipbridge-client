@@ -8,6 +8,7 @@ import { LoaderCircle } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { getAuthHeaders } from "@/lib/getAuthHeaders";
 import FavoriteButton from "@/components/FavoriteButton";
+import BookingModal from "@/components/BookingModal";
 
 const EquipmentDetails = ({ id }) => {
   const router = useRouter();
@@ -165,7 +166,8 @@ const EquipmentDetails = ({ id }) => {
             USD · {equipment.rentalType} · per unit
           </p>
 
-          <div className="mt-6">
+          <div className="mt-6 flex flex-wrap gap-3">
+            <BookingModal equipment={equipment} />
             <FavoriteButton equipmentId={equipment._id} />
           </div>
 
