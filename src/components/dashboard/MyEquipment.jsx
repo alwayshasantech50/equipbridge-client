@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Boxes, LoaderCircle, Plus, RefreshCw } from "lucide-react";
+import Swal from "sweetalert2";
+import toast from "react-hot-toast";
 import { getAuthHeaders } from "@/lib/getAuthHeaders";
 import { useDashboard } from "@/components/dashboard/DashboardShell";
 
@@ -19,6 +21,7 @@ const MyEquipment = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
+  const [deletingId, setDeletingId] = useState("");
 
   useEffect(() => {
     if (user.role !== "owner") {
@@ -72,6 +75,59 @@ const MyEquipment = () => {
       active = false;
     };
   }, [user.id, user.role, reload]);
+
+  const handleDelete = async (item) => {
+    if (deletingId) {
+      return;
+    }
+
+    const confirmation = await Swal.fire({
+      title: "Delete this equipment?",
+      text: `“${item.name}” will be removed from your listings.`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Yes, delete",
+      cancelButtonText: "Keep listing",
+      confirmButtonColor: "#b91c1c",
+      cancelButtonColor: "#343b35",
+      reverseButtons: true,
+    });
+
+    if (!confirmation.isConfirmed) {
+      return;
+    }
+
+    setDeletingId(item._id);
+
+    try {
+      const headers = await getAuthHeaders();
+
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_SERVER_URL}/api/owner/equipment/${item._id}`,
+        {
+          method: "DELETE",
+          headers,
+        },
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        toast.error(data.message || "Unable to delete equipment.");
+        return;
+      }
+
+      setEquipment((current) =>
+        current.filter((equipment) => equipment._id !== item._id),
+      );
+
+      toast.success("Equipment deleted successfully!");
+    } catch (error) {
+      toast.error(error.message || "Unable to delete equipment.");
+    } finally {
+      setDeletingId("");
+    }
+  };
 
   if (user.role !== "owner") {
     return (
@@ -131,7 +187,7 @@ const MyEquipment = () => {
           <button
             type="button"
             onClick={() => setReload((current) => current + 1)}
-            disabled={loading}
+            disabled={loading || deletingId !== ""}
             className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-stone-200 px-3 py-2 text-sm font-semibold transition-colors hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <RefreshCw size={16} aria-hidden="true" />
@@ -197,7 +253,7 @@ const MyEquipment = () => {
             tabIndex={0}
             className="overflow-x-auto"
           >
-            <table className="w-full min-w-[760px] text-left text-sm">
+            <table className="w-full min-w-[960px] text-left text-sm">
               <caption className="sr-only">
                 Equipment belonging to your owner account
               </caption>
@@ -218,6 +274,9 @@ const MyEquipment = () => {
                   </th>
                   <th scope="col" className="px-6 py-4">
                     Status
+                  </th>
+                  <th scope="col" className="px-6 py-4">
+                    Actions
                   </th>
                 </tr>
               </thead>
@@ -269,6 +328,26 @@ const MyEquipment = () => {
                       >
                         {item.status || "Unknown"}
                       </span>
+                    </td>
+
+                    <td className="px-6 py-5">
+                      <div className="flex items-center gap-2">
+                        <Link
+                          href={`/dashboard/my-equipment/${item._id}/edit`}
+                          className="rounded-lg bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-800 transition-colors hover:bg-sky-100"
+                        >
+                          Update
+                        </Link>
+
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(item)}
+                          disabled={deletingId !== ""}
+                          className="cursor-pointer rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800 transition-colors hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          {deletingId === item._id ? "Deleting..." : "Delete"}
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}

@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { LoaderCircle, PackagePlus } from "lucide-react";
 import toast from "react-hot-toast";
 import { getAuthHeaders } from "@/lib/getAuthHeaders";
 import { useDashboard } from "@/components/dashboard/DashboardShell";
-import { useRouter } from "next/navigation";
 
 const categories = [
   "Construction Equipment",
@@ -16,10 +16,12 @@ const categories = [
   "Event Equipment",
 ];
 
-const AddEquipmentForm = () => {
+const AddEquipmentForm = ({ initialEquipment = null }) => {
   const router = useRouter();
   const { user } = useDashboard();
   const [loading, setLoading] = useState(false);
+
+  const editing = initialEquipment !== null;
 
   const handleAddEquipment = async (event) => {
     event.preventDefault();
@@ -32,21 +34,27 @@ const AddEquipmentForm = () => {
     const formData = new FormData(form);
     const image = formData.get("image");
 
-    if (!(image instanceof File) || image.size === 0) {
+    const hasNewImage = image instanceof File && image.size > 0;
+
+    if (!editing && !hasNewImage) {
       toast.error("Please select an equipment image.");
       return;
     }
 
-    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+    if (hasNewImage) {
+      const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
 
-    if (!allowedTypes.includes(image.type)) {
-      toast.error("Please select a JPEG, PNG, or WebP image.");
-      return;
-    }
+      if (!allowedTypes.includes(image.type)) {
+        toast.error("Please select a JPEG, PNG, or WebP image.");
+        return;
+      }
 
-    if (image.size > 3 * 1024 * 1024) {
-      toast.error("Image size cannot exceed 3 MB.");
-      return;
+      if (image.size > 3 * 1024 * 1024) {
+        toast.error("Image size cannot exceed 3 MB.");
+        return;
+      }
+    } else {
+      formData.delete("image");
     }
 
     setLoading(true);
@@ -54,28 +62,36 @@ const AddEquipmentForm = () => {
     try {
       const headers = await getAuthHeaders();
 
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_SERVER_URL}/api/equipment`,
-        {
-          method: "POST",
-          headers,
-          body: formData,
-        },
-      );
+      let url = `${process.env.NEXT_PUBLIC_SERVER_URL}/api/equipment`;
+      let method = "POST";
+
+      if (editing) {
+        url = `${process.env.NEXT_PUBLIC_SERVER_URL}/api/owner/equipment/${initialEquipment._id}`;
+        method = "PUT";
+      }
+
+      const response = await fetch(url, {
+        method,
+        headers,
+        body: formData,
+      });
 
       const data = await response.json();
 
       if (!response.ok) {
-        toast.error(data.message || "Unable to add equipment.");
+        toast.error(data.message || "Unable to save equipment.");
         return;
       }
 
-      toast.success("Equipment submitted for admin approval!");
+      toast.success(
+        editing
+          ? "Equipment updated and submitted for review!"
+          : "Equipment submitted for admin approval!",
+      );
 
-      form.reset();
       router.push("/dashboard/my-equipment");
     } catch (error) {
-      toast.error(error.message || "Unable to add equipment.");
+      toast.error(error.message || "Unable to save equipment.");
     } finally {
       setLoading(false);
     }
@@ -100,12 +116,13 @@ const AddEquipmentForm = () => {
       </p>
 
       <h1 className="mt-3 text-3xl font-extrabold sm:text-4xl">
-        Put your equipment to work.
+        {editing ? "Update your equipment." : "Put your equipment to work."}
       </h1>
 
       <p className="mt-4 max-w-2xl leading-7 text-stone-600">
-        Add your equipment details and a clear photo. Your listing will be
-        reviewed before appearing in the marketplace.
+        {editing
+          ? "Update the details below. Saved changes will be submitted for admin review."
+          : "Add your equipment details and a clear photo. Your listing will be reviewed before appearing in the marketplace."}
       </p>
 
       <form
@@ -120,6 +137,7 @@ const AddEquipmentForm = () => {
 
             <div>
               <h2 className="text-lg font-bold">Equipment details</h2>
+
               <p className="mt-1 text-xs text-stone-500">
                 Complete all fields to submit your listing.
               </p>
@@ -138,6 +156,7 @@ const AddEquipmentForm = () => {
               id="equipment-name"
               name="name"
               type="text"
+              defaultValue={initialEquipment?.name ?? ""}
               placeholder="Epson Full HD Projector"
               maxLength={120}
               required
@@ -157,6 +176,7 @@ const AddEquipmentForm = () => {
               id="equipment-description"
               name="description"
               rows={4}
+              defaultValue={initialEquipment?.description ?? ""}
               placeholder="Describe its features, included accessories, and suitable uses."
               maxLength={5000}
               required
@@ -176,7 +196,7 @@ const AddEquipmentForm = () => {
               <select
                 id="equipment-category"
                 name="category"
-                defaultValue=""
+                defaultValue={initialEquipment?.category ?? ""}
                 required
                 className="select h-12 w-full rounded-xl border-stone-300 bg-white"
               >
@@ -204,6 +224,7 @@ const AddEquipmentForm = () => {
                 id="equipment-location"
                 name="location"
                 type="text"
+                defaultValue={initialEquipment?.location ?? ""}
                 placeholder="Dhanmondi, Dhaka"
                 maxLength={150}
                 required
@@ -223,6 +244,7 @@ const AddEquipmentForm = () => {
                 id="equipment-price"
                 name="rentalPrice"
                 type="number"
+                defaultValue={initialEquipment?.rentalPrice ?? ""}
                 min="0.01"
                 max="1000000"
                 step="0.01"
@@ -243,7 +265,7 @@ const AddEquipmentForm = () => {
               <select
                 id="equipment-rental-type"
                 name="rentalType"
-                defaultValue=""
+                defaultValue={initialEquipment?.rentalType ?? ""}
                 required
                 className="select h-12 w-full rounded-xl border-stone-300 bg-white"
               >
@@ -268,6 +290,7 @@ const AddEquipmentForm = () => {
                 id="equipment-quantity"
                 name="availableQuantity"
                 type="number"
+                defaultValue={initialEquipment?.availableQuantity ?? ""}
                 min="1"
                 max="100000"
                 step="1"
@@ -288,7 +311,7 @@ const AddEquipmentForm = () => {
               <select
                 id="equipment-condition"
                 name="condition"
-                defaultValue=""
+                defaultValue={initialEquipment?.condition ?? ""}
                 required
                 className="select h-12 w-full rounded-xl border-stone-300 bg-white"
               >
@@ -314,6 +337,7 @@ const AddEquipmentForm = () => {
                 id="equipment-brand"
                 name="brand"
                 type="text"
+                defaultValue={initialEquipment?.brand ?? ""}
                 placeholder="Epson"
                 maxLength={80}
                 required
@@ -333,6 +357,7 @@ const AddEquipmentForm = () => {
                 id="equipment-model"
                 name="model"
                 type="text"
+                defaultValue={initialEquipment?.model ?? ""}
                 placeholder="Enter model"
                 maxLength={80}
                 required
@@ -354,7 +379,7 @@ const AddEquipmentForm = () => {
               name="image"
               type="file"
               accept="image/jpeg,image/png,image/webp"
-              required
+              required={!editing}
               aria-describedby="equipment-image-help"
               className="file-input w-full rounded-xl border-stone-300 bg-white"
             />
@@ -363,7 +388,9 @@ const AddEquipmentForm = () => {
               id="equipment-image-help"
               className="mt-3 text-xs leading-6 text-stone-600"
             >
-              Upload one clear JPEG, PNG, or WebP photo, up to 3 MB.
+              {editing
+                ? "Leave this empty to keep the current image, or upload a new JPEG, PNG, or WebP image up to 3 MB."
+                : "Upload one clear JPEG, PNG, or WebP photo, up to 3 MB."}
             </p>
           </div>
 
@@ -379,6 +406,7 @@ const AddEquipmentForm = () => {
               id="equipment-terms"
               name="terms"
               rows={4}
+              defaultValue={initialEquipment?.terms ?? ""}
               placeholder="Explain collection, return arrangements, safe use, and responsibility for damage."
               maxLength={5000}
               required
@@ -398,7 +426,9 @@ const AddEquipmentForm = () => {
             </p>
 
             <p className="mt-4 text-xs font-semibold text-amber-800">
-              Initial listing status: Pending approval
+              {editing
+                ? "Saving changes will reset the listing to Pending approval."
+                : "Initial listing status: Pending approval"}
             </p>
           </div>
 
@@ -413,12 +443,12 @@ const AddEquipmentForm = () => {
                   aria-hidden="true"
                   className="animate-spin motion-reduce:animate-none"
                 />
-                Uploading and submitting...
+                Saving equipment...
               </>
             ) : (
               <>
                 <PackagePlus size={18} aria-hidden="true" />
-                Submit equipment
+                {editing ? "Save changes" : "Submit equipment"}
               </>
             )}
           </button>
