@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { LoaderCircle } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { getAuthHeaders } from "@/lib/getAuthHeaders";
+import FavoriteButton from "@/components/FavoriteButton";
 
 const EquipmentDetails = ({ id }) => {
   const router = useRouter();
@@ -163,6 +164,10 @@ const EquipmentDetails = ({ id }) => {
           <p className="mt-2 text-sm text-stone-500">
             USD · {equipment.rentalType} · per unit
           </p>
+
+          <div className="mt-6">
+            <FavoriteButton equipmentId={equipment._id} />
+          </div>
 
           <dl className="mt-7 grid grid-cols-2 gap-5 border-t border-stone-200 pt-6">
             {[
