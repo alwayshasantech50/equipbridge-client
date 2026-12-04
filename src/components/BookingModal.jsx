@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { CalendarDays, LoaderCircle, X } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { CalendarDays, CreditCard, LoaderCircle, X } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { getAuthHeaders } from "@/lib/getAuthHeaders";
 
@@ -9,23 +10,40 @@ const BookingModal = ({ equipment }) => {
   const { data: session } = authClient.useSession();
 
   const dialogRef = useRef(null);
+  const errorRef = useRef(null);
+  const checkoutAttempt = useRef(null);
+  const requestInProgress = useRef(false);
 
   const [loading, setLoading] = useState(false);
+  const [paying, setPaying] = useState(false);
   const [quote, setQuote] = useState(null);
   const [formError, setFormError] = useState("");
 
+  const busy = loading || paying;
   const today = new Date().toISOString().slice(0, 10);
 
+  useEffect(() => {
+    if (formError) {
+      errorRef.current?.focus();
+    }
+  }, [formError]);
+
   const handleOpen = () => {
+    if (requestInProgress.current) {
+      return;
+    }
+
+    checkoutAttempt.current = null;
     setQuote(null);
     setFormError("");
+
     dialogRef.current.showModal();
   };
 
   const handleCheckRental = async (event) => {
     event.preventDefault();
 
-    if (loading) {
+    if (requestInProgress.current) {
       return;
     }
 
@@ -63,6 +81,7 @@ const BookingModal = ({ equipment }) => {
       return;
     }
 
+    requestInProgress.current = true;
     setLoading(true);
 
     try {
@@ -94,7 +113,81 @@ const BookingModal = ({ equipment }) => {
     } catch {
       setFormError("Unable to check this rental. Please try again.");
     } finally {
+      requestInProgress.current = false;
       setLoading(false);
+    }
+  };
+
+  const handleCheckout = async () => {
+    if (!quote || requestInProgress.current) {
+      return;
+    }
+
+    requestInProgress.current = true;
+    setPaying(true);
+    setFormError("");
+
+    try {
+      const signature = JSON.stringify({
+        userId: session.user.id,
+        equipmentId: equipment._id,
+        rental: quote.rental,
+      });
+
+      // Reuse the same request ID when retrying these rental details.
+      if (
+        !checkoutAttempt.current ||
+        checkoutAttempt.current.signature !== signature
+      ) {
+        checkoutAttempt.current = {
+          signature,
+          requestId: crypto.randomUUID(),
+        };
+      }
+
+      const headers = await getAuthHeaders();
+
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_SERVER_URL}/api/checkout`,
+        {
+          method: "POST",
+
+          headers: {
+            ...headers,
+            "Content-Type": "application/json",
+          },
+
+          body: JSON.stringify({
+            equipmentId: equipment._id,
+            rental: quote.rental,
+            requestId: checkoutAttempt.current.requestId,
+          }),
+
+          signal: AbortSignal.timeout(60000),
+        },
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        // An existing reservation can be recovered from its status page.
+        if (data.holdId) {
+          window.location.assign("/payment/status/" + data.holdId);
+          return;
+        }
+
+        setFormError(data.message || "Unable to start checkout.");
+        return;
+      }
+
+      window.location.assign(data.url);
+    } catch {
+      setFormError(
+        "Checkout could not be confirmed. Retry this attempt, or open your unfinished checkout below.",
+      );
+    } finally {
+      requestInProgress.current = false;
+      setPaying(false);
     }
   };
 
@@ -119,7 +212,7 @@ const BookingModal = ({ equipment }) => {
         aria-labelledby="booking-title"
         aria-describedby="booking-description"
         onCancel={(event) => {
-          if (loading) {
+          if (busy) {
             event.preventDefault();
           }
         }}
@@ -140,7 +233,7 @@ const BookingModal = ({ equipment }) => {
             <button
               type="button"
               onClick={() => dialogRef.current.close()}
-              disabled={loading}
+              disabled={busy}
               aria-label="Close booking"
               className="cursor-pointer rounded-xl bg-stone-100 p-2 hover:bg-stone-200 disabled:opacity-50"
             >
@@ -152,8 +245,7 @@ const BookingModal = ({ equipment }) => {
             id="booking-description"
             className="mt-4 text-sm leading-7 text-stone-600"
           >
-            Choose your dates and quantity to check availability and the total
-            rental price.
+            Check your dates and total, then continue to secure card payment.
           </p>
 
           <p className="mt-3 text-sm font-semibold text-amber-800">
@@ -169,7 +261,7 @@ const BookingModal = ({ equipment }) => {
             }}
             className="mt-6"
           >
-            <fieldset disabled={loading} className="space-y-5">
+            <fieldset disabled={busy} className="space-y-5">
               <div className="grid gap-5 sm:grid-cols-2">
                 <div>
                   <label
@@ -297,7 +389,9 @@ const BookingModal = ({ equipment }) => {
 
               {formError && (
                 <div
+                  ref={errorRef}
                   role="alert"
+                  tabIndex={-1}
                   className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium leading-6 text-rose-800"
                 >
                   {formError}
@@ -365,12 +459,49 @@ const BookingModal = ({ equipment }) => {
                 </div>
               </dl>
 
+              <button
+                type="button"
+                onClick={handleCheckout}
+                disabled={busy}
+                className="mt-5 inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-amber-400 px-5 py-3 text-sm font-bold text-stone-950 hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {paying ? (
+                  <LoaderCircle
+                    size={18}
+                    aria-hidden="true"
+                    className="animate-spin motion-reduce:animate-none"
+                  />
+                ) : (
+                  <CreditCard size={18} aria-hidden="true" />
+                )}
+
+                {paying
+                  ? "Opening secure checkout..."
+                  : "Continue to Stripe Checkout"}
+              </button>
+
               <p className="mt-4 text-xs leading-6 text-stone-600">
-                Quote only. No payment or reservation has been made.
-                Availability and pricing must be checked again at checkout.
+                The server checks stock and price again at checkout. Your
+                booking is confirmed only after verified payment.
               </p>
             </section>
           )}
+
+          <Link
+            href="/payment/status"
+            aria-disabled={busy}
+            onClick={(event) => {
+              if (busy) {
+                event.preventDefault();
+                return;
+              }
+
+              dialogRef.current.close();
+            }}
+            className="mt-5 inline-block text-sm font-semibold text-amber-800 underline-offset-4 hover:underline"
+          >
+            View unfinished checkout
+          </Link>
         </div>
       </dialog>
     </>
