@@ -4,6 +4,7 @@ import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import { useDashboard } from "@/components/dashboard/DashboardShell";
+import OwnerAnalytics from "@/components/dashboard/OwnerAnalytics";
 
 const DashboardPage = () => {
     const { user, links } = useDashboard();
@@ -12,6 +13,8 @@ const DashboardPage = () => {
     const shortcuts = links.filter(
         (link) => link.href !== "/dashboard"
     );
+
+    const owner = user.role === "owner";
 
     return (
         <div>
@@ -24,55 +27,79 @@ const DashboardPage = () => {
             </h1>
 
             <p className="mt-4 max-w-2xl leading-7 text-stone-600">
-                Choose a section below to explore your EquipBridge dashboard.
+                {owner
+                    ? "Track your equipment, rental activity, and payments from your business overview."
+                    : "Choose a section below to explore your EquipBridge dashboard."}
             </p>
 
-            <div className="mt-8 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-                {shortcuts.map((link, index) => {
-                    const Icon = link.icon;
+            {owner && (
+                <OwnerAnalytics key={user.id} />
+            )}
 
-                    return (
-                        <motion.div
-                            key={link.href}
-                            initial={{
-                                opacity: 0,
-                                y: reduceMotion ? 0 : 16,
-                            }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{
-                                duration: 0.35,
-                                delay: index * 0.06,
-                            }}
-                            whileHover={reduceMotion ? undefined : { y: -4 }}
-                        >
-                            <Link
-                                href={link.href}
-                                className="flex h-full flex-col rounded-3xl border border-stone-200 bg-white p-6 transition-shadow hover:shadow-md"
+            <section className="mt-10">
+                <h2 className="text-xl font-bold">
+                    Quick access
+                </h2>
+
+                <div className="mt-5 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                    {shortcuts.map((link, index) => {
+                        const Icon = link.icon;
+
+                        return (
+                            <motion.div
+                                key={link.href}
+                                initial={
+                                    reduceMotion
+                                        ? false
+                                        : {
+                                            opacity: 0,
+                                            y: 16,
+                                        }
+                                }
+                                animate={{
+                                    opacity: 1,
+                                    y: 0,
+                                }}
+                                transition={{
+                                    duration: 0.35,
+                                    delay: index * 0.06,
+                                }}
+                                whileHover={
+                                    reduceMotion
+                                        ? undefined
+                                        : { y: -4 }
+                                }
                             >
-                                <span className="flex size-12 items-center justify-center rounded-2xl bg-[#343b35]">
-                                    <Icon size={24} className={link.color} />
-                                </span>
+                                <Link
+                                    href={link.href}
+                                    className="flex h-full flex-col rounded-3xl border border-stone-200 bg-white p-6 transition-shadow hover:shadow-md"
+                                >
+                                    <span className="flex size-12 items-center justify-center rounded-2xl bg-[#343b35]">
+                                        <Icon
+                                            size={24}
+                                            className={link.color}
+                                            aria-hidden="true"
+                                        />
+                                    </span>
 
-                                <h2 className="mt-5 text-lg font-bold">
-                                    {link.name}
-                                </h2>
+                                    <h3 className="mt-5 text-lg font-bold">
+                                        {link.name}
+                                    </h3>
 
-                                <span className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-amber-800">
-                                    Open section
-                                    <ArrowUpRight size={17} />
-                                </span>
-                            </Link>
-                        </motion.div>
-                    );
-                })}
-            </div>
+                                    <span className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-amber-800">
+                                        Open section
 
-            <div className="mt-8 rounded-2xl border border-amber-200 bg-amber-50 p-5">
-                <p className="text-sm leading-7 text-stone-700">
-                    Your dashboard layout is ready. We’ll connect its forms,
-                    tables, and analytics as we build each feature.
-                </p>
-            </div>
+                                        <ArrowUpRight
+                                            size={17}
+                                            aria-hidden="true"
+                                        />
+                                    </span>
+                                </Link>
+                            </motion.div>
+                        );
+                    })}
+                </div>
+            </section>
         </div>
     );
 };
