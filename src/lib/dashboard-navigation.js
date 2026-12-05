@@ -29,7 +29,7 @@ export const dashboardNavigation = {
         overview,
         {
             name: "My Bookings",
-            href: "/dashboard/bookings",
+            href: "/dashboard/my-bookings",
             icon: CalendarDays,
             color: "text-sky-300",
         },
@@ -58,7 +58,7 @@ export const dashboardNavigation = {
         },
         {
             name: "My Equipment Rentals",
-            href: "/dashboard/equipment-rentals",
+            href: "/dashboard/my-rentals",
             icon: ClipboardList,
             color: "text-rose-300",
         },
@@ -69,7 +69,7 @@ export const dashboardNavigation = {
         overview,
         {
             name: "All Users",
-            href: "/dashboard/users",
+            href: "/dashboard/all-users",
             icon: UsersRound,
             color: "text-sky-300",
         },
@@ -81,7 +81,7 @@ export const dashboardNavigation = {
         },
         {
             name: "All Rentals",
-            href: "/dashboard/rentals",
+            href: "/dashboard/all-rentals",
             icon: ClipboardList,
             color: "text-rose-300",
         },
